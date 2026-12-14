@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import api from './api'
 import CategoriesPage from './pages/CategoriesPage'
 import ProductForm from './pages/ProductForm'
 import CustomersPage from './pages/CustomersPage'
-import DashboardPage from './pages/DashboardPage'
 
 function ProductsPage() {
   const [products, setProducts] = useState([])
@@ -48,17 +47,10 @@ function ProductsPage() {
   if (loading) return <p>جاري تحميل المنتجات...</p>
 
   return (
-    <main className="page">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">إدارة المتجر</span>
-          <h1>المنتجات</h1>
-          <p className="page-description">أضف المنتجات وعدّل تفاصيلها وصورها.</p>
-        </div>
-        <span className="count-badge">{products.length} منتجات</span>
-      </header>
+    <main style={{ padding: '2rem' }}>
+      <h1>المنتجات</h1>
 
-      {error && <p className="notice notice-error">{error}</p>}
+      {error && <p>{error}</p>}
 
       <ProductForm
         categories={categories}
@@ -70,25 +62,25 @@ function ProductsPage() {
         onCancel={() => setEditingProduct(null)}
       />
 
-      <ul className="product-list">
+      <ul>
         {products.map((product) => (
-          <li className="product-card" key={product.id}>
+          <li key={product.id}>
             {product.image_url && (
-              <img className="product-image" src={product.image_url} alt={product.name} />
+              <img src={product.image_url} alt={product.name} width="80" />
             )}
-            <div className="product-info">
-              <strong>{product.name}</strong>
-              <span className="product-category">{product.category?.name ?? 'بدون تصنيف'}</span>
-              <span className="product-price">{product.price} د.أ</span>
-            </div>
-            <div className="button-row">
-            <button className="button button-secondary" onClick={() => setEditingProduct(product)}>
+            {' '}
+            <strong>{product.name}</strong>
+            {' — '}
+            {product.price}
+            {product.category?.name && ` — ${product.category.name}`}
+            {' '}
+            <button onClick={() => setEditingProduct(product)}>
               تعديل
             </button>
-            <button className="button button-danger" onClick={() => deleteProduct(product)}>
+            {' '}
+            <button onClick={() => deleteProduct(product)}>
               حذف
             </button>
-            </div>
           </li>
         ))}
       </ul>
@@ -99,19 +91,14 @@ function ProductsPage() {
 function App() {
   return (
     <>
-      <nav className="topbar">
-        <NavLink className="brand" to="/products">متجري</NavLink>
-        <div className="nav-links">
-          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/dashboard">لوحة التحكم</NavLink>
-          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/products">المنتجات</NavLink>
-          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/categories">التصنيفات</NavLink>
-          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/customers">العملاء والطلبات</NavLink>
-        </div>
+      <nav style={{ display: 'flex', gap: '1rem', padding: '1rem' }}>
+        <Link to="/products">المنتجات</Link>
+        <Link to="/categories">التصنيفات</Link>
+        <Link to="/customers">العملاء والطلبات</Link>
       </nav>
 
       <Routes>
         <Route path="/products" element={<ProductsPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="*" element={<ProductsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
