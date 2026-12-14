@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -12,15 +13,10 @@ class ProductController extends Controller
     public function index()
     {
         $products = Product::with('category')->latest()->get();
-        $products->each(function (Product $product) {
-            $product->image_url = $product->image
-                ? Storage::disk('public')->url($product->image)
-                : null;
-        });
 
         return response()->json([
             'success' => true,
-            'data' => $products,
+            'data' => ProductResource::collection($products),
         ], 200);
     }
 
@@ -40,27 +36,21 @@ class ProductController extends Controller
         }
 
         $product = Product::create($validated);
-        $product->image_url = $product->image
-            ? Storage::disk('public')->url($product->image)
-            : null;
 
         return response()->json([
             'success' => true,
             'message' => 'Product created successfully',
-            'data' => $product->load('category'),
+            'data' => new ProductResource($product->load('category')),
         ], 201);
     }
 
     public function show(string $id)
     {
         $product = Product::with('category')->findOrFail($id);
-        $product->image_url = $product->image
-            ? Storage::disk('public')->url($product->image)
-            : null;
 
         return response()->json([
             'success' => true,
-            'data' => $product,
+            'data' => new ProductResource($product),
         ], 200);
     }
 
@@ -86,14 +76,11 @@ class ProductController extends Controller
         if ($request->hasFile('image') && $oldImage) {
             Storage::disk('public')->delete($oldImage);
         }
-        $product->image_url = $product->image
-            ? Storage::disk('public')->url($product->image)
-            : null;
 
         return response()->json([
             'success' => true,
             'message' => 'Product updated successfully',
-            'data' => $product->load('category'),
+            'data' => new ProductResource($product->load('category')),
         ], 200);
     }
 

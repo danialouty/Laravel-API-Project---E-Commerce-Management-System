@@ -1,120 +1,121 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { NavLink, Route, Routes } from 'react-router-dom'
+import api from './api'
+import CategoriesPage from './pages/CategoriesPage'
+import ProductForm from './pages/ProductForm'
+import CustomersPage from './pages/CustomersPage'
+import DashboardPage from './pages/DashboardPage'
 
-function App() {
-  const [count, setCount] = useState(0)
+function ProductsPage() {
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [editingProduct, setEditingProduct] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  async function loadData() {
+    try {
+      const [productsResponse, categoriesResponse] = await Promise.all([
+        api.get('/products'),
+        api.get('/categories'),
+      ])
+
+      setProducts(productsResponse.data.data)
+      setCategories(categoriesResponse.data.data)
+      setError('')
+    } catch {
+      setError('تعذر تحميل المنتجات أو التصنيفات.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  async function deleteProduct(product) {
+    if (!window.confirm(`متأكد إنك بدك تحذف "${product.name}"؟`)) return
+
+    try {
+      await api.delete(`/products/${product.id}`)
+      await loadData()
+    } catch {
+      setError('تعذر حذف المنتج.')
+    }
+  }
+
+  if (loading) return <p>جاري تحميل المنتجات...</p>
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <main className="page">
+      <header className="page-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <span className="eyebrow">إدارة المتجر</span>
+          <h1>المنتجات</h1>
+          <p className="page-description">أضف المنتجات وعدّل تفاصيلها وصورها.</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <span className="count-badge">{products.length} منتجات</span>
+      </header>
 
-      <div className="ticks"></div>
+      {error && <p className="notice notice-error">{error}</p>}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <ProductForm
+        categories={categories}
+        product={editingProduct}
+        onSaved={() => {
+          setEditingProduct(null)
+          loadData()
+        }}
+        onCancel={() => setEditingProduct(null)}
+      />
+
+      <ul className="product-list">
+        {products.map((product) => (
+          <li className="product-card" key={product.id}>
+            {product.image_url && (
+              <img className="product-image" src={product.image_url} alt={product.name} />
+            )}
+            <div className="product-info">
+              <strong>{product.name}</strong>
+              <span className="product-category">{product.category?.name ?? 'بدون تصنيف'}</span>
+              <span className="product-price">{product.price} د.أ</span>
+            </div>
+            <div className="button-row">
+            <button className="button button-secondary" onClick={() => setEditingProduct(product)}>
+              تعديل
+            </button>
+            <button className="button button-danger" onClick={() => deleteProduct(product)}>
+              حذف
+            </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+
+function App() {
+  return (
+    <>
+      <nav className="topbar">
+        <NavLink className="brand" to="/products">متجري</NavLink>
+        <div className="nav-links">
+          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/dashboard">لوحة التحكم</NavLink>
+          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/products">المنتجات</NavLink>
+          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/categories">التصنيفات</NavLink>
+          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/customers">العملاء والطلبات</NavLink>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </nav>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <Routes>
+        <Route path="/products" element={<ProductsPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="*" element={<ProductsPage />} />
+        <Route path="/customers" element={<CustomersPage />} />
+      </Routes>
     </>
   )
 }
