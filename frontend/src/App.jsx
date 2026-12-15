@@ -4,8 +4,13 @@ import api from './api'
 import CategoriesPage from './pages/CategoriesPage'
 import ProductForm from './pages/ProductForm'
 import CustomersPage from './pages/CustomersPage'
+import DashboardPage from './pages/DashboardPage'
+import CartWidget from './components/CartWidget'
+import { useDispatch } from 'react-redux'
+import { addItem } from './features/products/cartitemSlice'
 
 function ProductsPage() {
+  const dispatch = useDispatch()
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [editingProduct, setEditingProduct] = useState(null)
@@ -47,10 +52,17 @@ function ProductsPage() {
   if (loading) return <p>جاري تحميل المنتجات...</p>
 
   return (
-    <main style={{ padding: '2rem' }}>
-      <h1>المنتجات</h1>
+    <main className="page">
+      <header className="page-header">
+        <div>
+          <span className="eyebrow">إدارة المتجر</span>
+          <h1>المنتجات</h1>
+          <p className="page-description">تصفح المنتجات وأدر تفاصيلها.</p>
+        </div>
+        <span className="count-badge">{products.length} منتجات</span>
+      </header>
 
-      {error && <p>{error}</p>}
+      {error && <p className="notice notice-error">{error}</p>}
 
       <ProductForm
         categories={categories}
@@ -62,25 +74,28 @@ function ProductsPage() {
         onCancel={() => setEditingProduct(null)}
       />
 
-      <ul>
+      <ul className="product-list">
         {products.map((product) => (
-          <li key={product.id}>
+          <li className="product-card" key={product.id}>
             {product.image_url && (
-              <img src={product.image_url} alt={product.name} width="80" />
+              <img className="product-image" src={product.image_url} alt={product.name} />
             )}
-            {' '}
-            <strong>{product.name}</strong>
-            {' — '}
-            {product.price}
-            {product.category?.name && ` — ${product.category.name}`}
-            {' '}
-            <button onClick={() => setEditingProduct(product)}>
+            <div className="product-info">
+              <strong>{product.name}</strong>
+              <span className="product-category">{product.category?.name ?? 'بدون تصنيف'}</span>
+              <span className="product-price">{product.price} د.أ</span>
+            </div>
+            <div className="button-row">
+            <button className="button button-primary" onClick={() => dispatch(addItem(product))}>
+              أضف للسلة
+            </button>
+            <button className="button button-secondary" onClick={() => setEditingProduct(product)}>
               تعديل
             </button>
-            {' '}
-            <button onClick={() => deleteProduct(product)}>
+            <button className="button button-danger" onClick={() => deleteProduct(product)}>
               حذف
             </button>
+            </div>
           </li>
         ))}
       </ul>
@@ -91,14 +106,20 @@ function ProductsPage() {
 function App() {
   return (
     <>
-      <nav style={{ display: 'flex', gap: '1rem', padding: '1rem' }}>
-        <Link to="/products">المنتجات</Link>
-        <Link to="/categories">التصنيفات</Link>
-        <Link to="/customers">العملاء والطلبات</Link>
+      <nav className="topbar">
+        <Link className="brand" to="/products">متجري</Link>
+        <div className="nav-links">
+          <Link className="nav-link" to="/dashboard">لوحة التحكم</Link>
+          <Link className="nav-link" to="/products">المنتجات</Link>
+          <Link className="nav-link" to="/categories">التصنيفات</Link>
+          <Link className="nav-link" to="/customers">العملاء والطلبات</Link>
+          <CartWidget />
+        </div>
       </nav>
 
       <Routes>
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="*" element={<ProductsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
